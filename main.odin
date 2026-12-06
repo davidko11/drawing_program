@@ -43,6 +43,11 @@ draw_circle :: proc(pixels: []rl.Color, center: rl.Vector2, radius: f32, color: 
     }
 }
 
+point_between_points :: proc(p1: rl.Vector2, p2: rl.Vector2, t: f32) -> rl.Vector2 {
+    out := (1-t)*p1 + t*p2
+    return out
+}
+
 draw_rectangle :: proc(pos: rl.Vector2, width: f32, height: f32, rotation: f32, pixels: []rl.Color, color: rl.Color) {
     cos_r := math.cos(rotation)
     sin_r := math.sin(rotation)
@@ -96,10 +101,9 @@ draw_line :: proc(p1: rl.Vector2, p2: rl.Vector2, thickness: f32, color: rl.Colo
 
     for y in min_y..<max_y {
         for x in min_x..<max_x {
-
+            // Pixel center.
             px := f32(x) + 0.5
             py := f32(y) + 0.5
-
 
             vx := px - p1.x
             vy := py - p1.y
@@ -107,14 +111,12 @@ draw_line :: proc(p1: rl.Vector2, p2: rl.Vector2, thickness: f32, color: rl.Colo
             t: f32 = 0
 
             if length_sq > 0 {
-                t = (vx*dx + vy*dy)
+                t = (vx*dx + vy*dy) / length_sq
                 t = max(0, min(1, t))
             }
 
-
             closest_x := p1.x + t*dx
             closest_y := p1.y + t*dy
-
 
             dist_x := px - closest_x
             dist_y := py - closest_y
@@ -133,8 +135,8 @@ draw_line :: proc(p1: rl.Vector2, p2: rl.Vector2, thickness: f32, color: rl.Colo
 }
 
 update_pixels :: proc(pixels: []rl.Color, brush_color: rl.Color) {
-    @(static)prev_mouse_pos: rl.Vector2
-    @(static)has_prev := false
+    @(static) prev_mouse_pos: rl.Vector2
+    @(static) has_prev := false
     @(static)brush_size: f32 = 5
     @(static)changing_brush_size := false
     @(static)size_anchor: rl.Vector2
