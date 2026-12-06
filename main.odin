@@ -7,6 +7,7 @@ HEIGHT :: 600
 import "core:fmt"
 import "core:slice"
 import rl "vendor:raylib"
+import "core:math"
 
 pixel_index_to_pos :: proc(idx: int) -> rl.Vector2 {
     x := idx%WIDTH
@@ -15,15 +16,30 @@ pixel_index_to_pos :: proc(idx: int) -> rl.Vector2 {
     return rl.Vector2{f32(x), f32(y)}
 }
 
+pixel_pos_to_idx :: proc(x, y: int) -> (idx: int, out_of_bounds: bool) {
+    if x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT {
+        return 0, true
+    }
+
+    return x + WIDTH * y, false
+}
+
 
 
 draw_circle :: proc(pixels: []rl.Color, center: rl.Vector2, radius: f32, color: rl.Color) {
-    i: int = 0
-    for i < WIDTH * HEIGHT {
-        if rl.Vector2Distance(pixel_index_to_pos(i), center) <= radius {
-            pixels[i] = color
+
+    top_left := center - rl.Vector2{radius, radius}
+    bottom_right := center + rl.Vector2{radius, radius}
+
+    for x in int(math.floor(top_left.x))..=int(math.ceil(bottom_right.x)) {
+        for y in int(math.floor(top_left.y))..=int(math.ceil(bottom_right.y)) {
+
+            i, out_of_bounds := pixel_pos_to_idx(x, y)
+
+            if rl.Vector2Distance(pixel_index_to_pos(i), center) <= radius && !out_of_bounds {
+                pixels[i] = color
+            }
         }
-        i+=1
     }
 }
 
@@ -32,9 +48,9 @@ point_between_points :: proc(p1: rl.Vector2, p2: rl.Vector2, t: f32) -> rl.Vecto
     return out
 }
 
-draw_line :: proc(p1: rl.Vector2, p2: rl.Vector2, radius: f32, color: rl.Color) {
-    for i:=0.0; i <= 1; i+=0.01 {
-        
+draw_line :: proc(p1: rl.Vector2, p2: rl.Vector2, radius: f32, color: rl.Color, pixels: []rl.Color) {
+    for i: f32 = 0.0; i <= 1; i+=0.01 {
+        draw_circle(pixels, point_between_points(p1, p2, i), radius, color)
     } 
 }
 
@@ -49,14 +65,8 @@ update_pixels :: proc(pixels: []rl.Color) {
         has_prev = true
     }
 
-   
-
-    i: int = 0
-    for i < WIDTH * HEIGHT {
-        if rl.Vector2Distance(pixel_index_to_pos(i), mouse_pos) <= 5 && rl.IsMouseButtonDown(rl.MouseButton.LEFT){
-            pixels[i] = rl.BLUE
-        }
-        i+=1
+    if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+        draw_line(mouse_pos, prev_mouse_pos, 5, rl.BLUE, pixels)
     }
 
     prev_mouse_pos = mouse_pos
